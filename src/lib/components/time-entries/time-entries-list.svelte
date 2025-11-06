@@ -32,8 +32,9 @@
 	let {
 		selectedDay = $bindable(undefined),
 		user_id,
-		asSuperuser = false
-	}: { selectedDay?: Date; user_id: string; asSuperuser: boolean } = $props();
+		asSuperuser = false,
+		readonly = false
+	}: { selectedDay?: Date; user_id: string; asSuperuser: boolean; readonly: boolean } = $props();
 
 	let createNewDialog;
 	let createNewDialogOpen = $state(false);
@@ -88,127 +89,129 @@
 				<span class="mr-auto">
 					{selectedDay?.toLocaleDateString('de-DE')}
 				</span>
-				<Dialog.Root
-					bind:this={createNewDialog}
-					onOpenChange={(_) => createNewDialogOnClickReset()}
-					bind:open={createNewDialogOpen}
-				>
-					<Dialog.Trigger>
-						{#snippet child({ props })}
-							<Button {...props} variant="outline" class="ml-auto">
-								<Plus />
-								Neu erstellen
-							</Button>
-						{/snippet}
-					</Dialog.Trigger>
-					<Dialog.Content interactOutsideBehavior="close" class="space-y-6">
-						<Dialog.Header>
-							<Dialog.Title>Neuen Zeiteintrag erstellen</Dialog.Title>
-						</Dialog.Header>
+				{#if !readonly}
+					<Dialog.Root
+						bind:this={createNewDialog}
+						onOpenChange={(_) => createNewDialogOnClickReset()}
+						bind:open={createNewDialogOpen}
+					>
+						<Dialog.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} variant="outline" class="ml-auto">
+									<Plus />
+									Neu erstellen
+								</Button>
+							{/snippet}
+						</Dialog.Trigger>
+						<Dialog.Content interactOutsideBehavior="close" class="space-y-6">
+							<Dialog.Header>
+								<Dialog.Title>Neuen Zeiteintrag erstellen</Dialog.Title>
+							</Dialog.Header>
 
-						<div class="space-y-2">
-							<Label>Eintragsart</Label>
-							<Select.Root
-								bind:value={createNewDialogEntryTypeSelected}
-								type="single"
-								disabled={!!createTimeEntry.pending}
-							>
-								<Select.Trigger class="min-w-[14rem]">
-									{allEntryTypes.find((item) => item.value === createNewDialogEntryTypeSelected)
-										?.label ?? 'Eintragsart'}
-								</Select.Trigger>
-								<Select.Content>
-									{#each allEntryTypes as i}
-										<Select.Item value={i.value} label={i.label}>
-											{i.label}
-										</Select.Item>
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						</div>
-
-						<div class="space-y-2">
-							<Label>Datum</Label>
-							<InputGroup.Root>
-								<InputGroup.Input
-									bind:value={createNewDialogDate}
-									type="date"
+							<div class="space-y-2">
+								<Label>Eintragsart</Label>
+								<Select.Root
+									bind:value={createNewDialogEntryTypeSelected}
+									type="single"
 									disabled={!!createTimeEntry.pending}
-								/>
-								<InputGroup.Addon align="inline-end">
-									<InputGroup.Button
-										onclick={createNewDialogResetDate}
+								>
+									<Select.Trigger class="min-w-[14rem]">
+										{allEntryTypes.find((item) => item.value === createNewDialogEntryTypeSelected)
+											?.label ?? 'Eintragsart'}
+									</Select.Trigger>
+									<Select.Content>
+										{#each allEntryTypes as i}
+											<Select.Item value={i.value} label={i.label}>
+												{i.label}
+											</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</div>
+
+							<div class="space-y-2">
+								<Label>Datum</Label>
+								<InputGroup.Root>
+									<InputGroup.Input
+										bind:value={createNewDialogDate}
+										type="date"
 										disabled={!!createTimeEntry.pending}
-									>
-										Heute
-									</InputGroup.Button>
-								</InputGroup.Addon>
-							</InputGroup.Root>
-						</div>
+									/>
+									<InputGroup.Addon align="inline-end">
+										<InputGroup.Button
+											onclick={createNewDialogResetDate}
+											disabled={!!createTimeEntry.pending}
+										>
+											Heute
+										</InputGroup.Button>
+									</InputGroup.Addon>
+								</InputGroup.Root>
+							</div>
 
-						<div class="space-y-2">
-							<Label>Uhrzeit</Label>
-							<InputGroup.Root>
-								<InputGroup.Input
-									bind:value={createNewDialogTime}
-									type="time"
-									disabled={!!createTimeEntry.pending}
-								/>
-								<InputGroup.Addon align="inline-end">
-									<InputGroup.Button
-										onclick={createNewDialogResetTime}
+							<div class="space-y-2">
+								<Label>Uhrzeit</Label>
+								<InputGroup.Root>
+									<InputGroup.Input
+										bind:value={createNewDialogTime}
+										type="time"
 										disabled={!!createTimeEntry.pending}
-									>
-										Jetzt
-									</InputGroup.Button>
-								</InputGroup.Addon>
-							</InputGroup.Root>
-						</div>
+									/>
+									<InputGroup.Addon align="inline-end">
+										<InputGroup.Button
+											onclick={createNewDialogResetTime}
+											disabled={!!createTimeEntry.pending}
+										>
+											Jetzt
+										</InputGroup.Button>
+									</InputGroup.Addon>
+								</InputGroup.Root>
+							</div>
 
-						<Dialog.Footer>
-							<Dialog.Cancel>Abbrechen</Dialog.Cancel>
-							<Dialog.Action>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										disabled={!createNewDialogAllowAdd || !!createTimeEntry.pending}
-										onclick={async () => {
-											try {
-												await createTimeEntry({
-													user_id,
-													dateTime: `${createNewDialogDate}T${createNewDialogTime}Z`,
-													entryType: createNewDialogEntryTypeSelected as any,
-													asSuperuser
-												});
-												createNewDialogOpen = false;
+							<Dialog.Footer>
+								<Dialog.Cancel>Abbrechen</Dialog.Cancel>
+								<Dialog.Action>
+									{#snippet child({ props })}
+										<Button
+											{...props}
+											disabled={!createNewDialogAllowAdd || !!createTimeEntry.pending}
+											onclick={async () => {
+												try {
+													await createTimeEntry({
+														user_id,
+														dateTime: `${createNewDialogDate}T${createNewDialogTime}Z`,
+														entryType: createNewDialogEntryTypeSelected as any,
+														asSuperuser
+													});
+													createNewDialogOpen = false;
 
-												toast.success('Zeiteintrag erfolgreich erstellt');
+													toast.success('Zeiteintrag erfolgreich erstellt');
 
-												if (selectedDay) {
-													await getTimeEntriesForDay({
-														day: selectedDay,
-														user_id: user_id
-													}).refresh();
+													if (selectedDay) {
+														await getTimeEntriesForDay({
+															day: selectedDay,
+															user_id: user_id
+														}).refresh();
+													}
+												} catch (error) {
+													toast.error(
+														`Fehler beim Erstellen vom Zeiteintrag: ${(error as any).body?.message ?? 'Unknown Error'}`
+													);
 												}
-											} catch (error) {
-												toast.error(
-													`Fehler beim Erstellen vom Zeiteintrag: ${(error as any).body?.message ?? 'Unknown Error'}`
-												);
-											}
-										}}
-									>
-										{#if !!createTimeEntry.pending}
-											<Spinner />
-										{:else}
-											<Plus />
-										{/if}
-										Erstellen
-									</Button>
-								{/snippet}
-							</Dialog.Action>
-						</Dialog.Footer>
-					</Dialog.Content>
-				</Dialog.Root>
+											}}
+										>
+											{#if !!createTimeEntry.pending}
+												<Spinner />
+											{:else}
+												<Plus />
+											{/if}
+											Erstellen
+										</Button>
+									{/snippet}
+								</Dialog.Action>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/if}
 			</div>
 			<div class="overflow-x-auto rounded-md border border-border whitespace-nowrap">
 				{#if selectedDay}
@@ -268,9 +271,10 @@
 										</Table.Cell>
 
 										<Table.Cell class="px-4">
-											{#if timeEntry.id}
+											{#if timeEntry.id && !readonly}
 												<Button
-													size="icon-sm" variant="ghost"
+													size="icon-sm"
+													variant="ghost"
 													onclick={async () => {
 														try {
 															if (timeEntry.id === undefined || timeEntry.id === null) return;

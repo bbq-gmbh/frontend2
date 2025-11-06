@@ -47,7 +47,6 @@
 									value = todayDate;
 								}}>Heute</Button
 							>
-							<Button variant="outline">Gestern</Button>
 						</ButtonGroup.Root>
 					</div>
 				</div>
